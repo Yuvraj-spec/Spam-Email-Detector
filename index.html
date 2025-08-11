@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Guard Detect</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4ff;
+            margin: 0;
+            padding: 2rem;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .notification {
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .auth-buttons button {
+            background-color: #7b47ff;
+            border: none;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        .auth-buttons button:hover {
+            background-color: #6a3fe0;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+        }
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        .highlight {
+            color: #7b47ff;
+        }
+        .button {
+            background-color: #7b47ff;
+            border: none;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        .button:hover {
+            background-color: #6a3fe0;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .metrics {
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        ul {
+            padding-left: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h1>Email Guard <span class="highlight">Detect</span></h1>
+        <div class="topbar-right">
+            <div class="notification">🔔</div>
+            <div class="auth-buttons">
+                {% if session.get('user_id') %}
+                    <span style="font-weight: bold; color: white; margin-right: 10px;">
+                        Welcome, {{ session.get('username') }}!
+                    </span>
+                    <a href="/logout"><button class="button" type="button">Logout</button></a>
+                {% else %}
+                    <a href="/login"><button class="button" type="button">Login</button></a> 
+                    <a href="/signup"><button class="button" type="button">Signup</button></a>
+                {% endif %}
+            </div>            
+        </div>
+    </div>
+
+    <p style="text-align: center; margin-bottom: 2rem;">Advanced spam detection powered by machine learning to keep your inbox clean and secure</p>
+
+    <div class="container">
+        <div class="card">
+            <h2>📧 Email Spam Detector</h2>
+            <p>Paste an email message below to check if it's spam or not.</p>
+            <form method="POST">
+                <textarea name="email_text" placeholder="Paste email text here...">{{ email_text }}</textarea>
+                <button class="button" type="submit">Analyze Email</button>
+                <button class="button" type="button" onclick="document.querySelector('textarea').value = ''">Clear</button>
+            </form>
+            {% if result %}
+                <p style="margin-top: 1rem;"><strong>Prediction:</strong> {{ result }}</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>📊 Model Performance</h2>
+            <div class="metrics">
+                <div>Accuracy<br><span style="color: #7b47ff; font-size: 1.5rem;">{{ accuracy }}%</span></div>
+                <div>Precision<br><span style="color: #7b47ff; font-size: 1.5rem;">{{ precision }}%</span></div>
+            </div>
+            <canvas id="chart" width="400" height="200"></canvas>
+        </div>
+
+        <div class="card">
+            <h2>🛡️ Protection Tips</h2>
+            <ul>
+                <li>Do not click suspicious links or attachments.</li>
+                <li>Verify the sender's email address before responding.</li>
+                <li>Use strong, unique passwords for your accounts.</li>
+                <li>Keep your software and antivirus updated.</li>
+                <li>Enable two-factor authentication wherever possible.</li>
+                <li>Be cautious of urgent messages that demand immediate action.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const labels = {{ labels | tojson }};
+        const spamPercent = {{ spam_percent | tojson }};
+        const notSpamPercent = {{ not_spam_percent | tojson }};
+
+        const ctx = document.getElementById('chart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Spam %',
+                        data: spamPercent,
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Not Spam %',
+                        data: notSpamPercent,
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Daily Prediction Trends'
+                    },
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
